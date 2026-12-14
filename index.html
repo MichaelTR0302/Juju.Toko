@@ -492,7 +492,10 @@
             products.forEach(p => { if (oldSig.get(p.id) !== productSig(p)) ops.push(window.cloud.save(p)); });
             old.forEach(p => { if (!newIds.has(p.id)) ops.push(window.cloud.remove(p.id)); });
             try {
-                await Promise.all(ops);
+                await Promise.race([
+                    Promise.all(ops),
+                    new Promise((_, rej) => setTimeout(() => rej(new Error("Tidak ada respons dari server (cek internet / firewall). Data belum tersimpan online.")), 10000))
+                ]);
             } catch (err) {
                 alert("Gagal menyimpan ke server: " + err.message);
             }
@@ -1075,7 +1078,7 @@
     <!-- FIREBASE (database online) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getFirestore, collection, onSnapshot, doc, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { initializeFirestore, collection, onSnapshot, doc, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
         // ==========================================
         // ANCHOR: FIREBASE_CONFIG (tempel config dari Firebase Console di sini)
@@ -1090,7 +1093,7 @@
         };
 
         if (!firebaseConfig.apiKey.startsWith("ISI_")) {
-            const db = getFirestore(initializeApp(firebaseConfig));
+            const db = initializeFirestore(initializeApp(firebaseConfig), { experimentalForceLongPolling: true });
             window.cloud = {
                 save: (p) => setDoc(doc(db, "products", String(p.id)), p),
                 remove: (id) => deleteDoc(doc(db, "products", String(id)))
