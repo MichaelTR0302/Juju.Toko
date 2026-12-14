@@ -472,7 +472,7 @@
         let productsCache = null;
 
         function getProducts() {
-            if (window.cloud) return productsCache || [];
+            if (window.cloud) return (productsCache || []).slice();
             const saved = localStorage.getItem('etalase_serba_ada');
             return saved ? JSON.parse(saved) : defaultProducts;
         }
